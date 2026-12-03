@@ -3,14 +3,23 @@ import { describe, it } from 'node:test'
 
 import { bookingGroupTypeLabel, groupTypeToNotionSelect } from './email-i18n'
 import {
+  applyVisitSlotCheckboxes,
+  visitSlotConflict,
+} from './notion-booking'
+import {
+  CLOSED_SLOT_NOTION_CHECKBOX,
   SPECIAL_NEEDS_GROUP_TYPE,
   SPECIAL_NEEDS_MIN_PEOPLE,
   SPECIAL_NEEDS_NOTION_SELECT,
-  confirmationUsesVipCopy,
+  extractClosedSlotFlag,
   isSpecialNeedsGroupType,
 } from './special-needs-group'
-import { visitSlotConflict } from './notion-booking'
-import { isVipGroupType, vipVisitPrice } from './vip-visit'
+import { extractVipFlag, isVipGroupType, vipVisitPrice } from './vip-visit'
+
+const visitsDbProperties = {
+  'VIP külastus': { type: 'checkbox' },
+  'Suletud slot': { type: 'checkbox' },
+}
 
 describe('isSpecialNeedsGroupType', () => {
   it('tunneb vormi väärtuse ja Notioni Selecti nime', () => {
@@ -44,44 +53,75 @@ describe('bookingGroupTypeLabel special needs', () => {
 })
 
 describe('special needs ei ole VIP', () => {
-  it('ei rakenda VIP hinnaastmeid ega VIP kinnituskirja', () => {
+  it('ei rakenda VIP hinnaastmeid', () => {
     assert.equal(isVipGroupType(SPECIAL_NEEDS_GROUP_TYPE), false)
     assert.equal(vipVisitPrice(SPECIAL_NEEDS_MIN_PEOPLE), 100)
     const people = 6
     const regularPrice = people * 10
     assert.equal(regularPrice, 60)
     assert.notEqual(regularPrice, vipVisitPrice(people))
-    assert.equal(confirmationUsesVipCopy(true, SPECIAL_NEEDS_GROUP_TYPE), false)
-    assert.equal(confirmationUsesVipCopy(true, 'Erivajadustega grupp'), false)
-    assert.equal(confirmationUsesVipCopy(true, 'vip-kulastus'), true)
-    assert.equal(confirmationUsesVipCopy(true, 'perevisit'), true)
-    assert.equal(confirmationUsesVipCopy(false, SPECIAL_NEEDS_GROUP_TYPE), false)
   })
 })
 
-describe('special needs slot sulgub VIP linnukese kaudu', () => {
-  it('wantVip=true tühjale slotti on lubatud; hõivatud slot on SLOT_OCCUPIED; VIP slot on SLOT_VIP', () => {
+describe('erivajadustega broneering → Suletud slot, mitte VIP külastus', () => {
+  it('Külastused properties sisaldab „Suletud slot“ ja EI sisalda „VIP külastus“', () => {
+    const visitProps: Record<string, unknown> = {}
+    applyVisitSlotCheckboxes(visitProps, visitsDbProperties, { closedSlot: true, vip: false })
+    assert.deepEqual(visitProps[CLOSED_SLOT_NOTION_CHECKBOX], { checkbox: true })
+    assert.equal('VIP külastus' in visitProps, false)
+    const pageProps = {
+      'VIP külastus': { type: 'checkbox', checkbox: false },
+      'Suletud slot': { type: 'checkbox', checkbox: true },
+    }
+    assert.equal(extractClosedSlotFlag(pageProps), true)
+    assert.equal(extractVipFlag(pageProps), false)
+  })
+
+  it('VIP broneering paneb VIP linnukese, mitte Suletud slot', () => {
+    const visitProps: Record<string, unknown> = {}
+    applyVisitSlotCheckboxes(visitProps, visitsDbProperties, { vip: true, closedSlot: false })
+    assert.deepEqual(visitProps['VIP külastus'], { checkbox: true })
+    assert.equal(CLOSED_SLOT_NOTION_CHECKBOX in visitProps, false)
+    const pageProps = {
+      'VIP külastus': { type: 'checkbox', checkbox: true },
+      'Suletud slot': { type: 'checkbox', checkbox: false },
+    }
+    assert.equal(extractVipFlag(pageProps), true)
+    assert.equal(extractClosedSlotFlag(pageProps), false)
+  })
+})
+
+describe('suletud slot lükkab teise broneeringu samale ajale tagasi', () => {
+  it('Suletud slot (ilma VIP linnukeseta) on teistele suletud', () => {
+    const closedVisit = {
+      properties: {
+        Külalised: { type: 'rollup', rollup: { type: 'number', number: 6 } },
+        'VIP külastus': { type: 'checkbox', checkbox: false },
+        'Suletud slot': { type: 'checkbox', checkbox: true },
+      },
+    }
+    assert.equal(visitSlotConflict([closedVisit], false), 'SLOT_VIP')
+    assert.equal(visitSlotConflict([closedVisit], true), 'SLOT_VIP')
+    assert.equal(visitSlotConflict([closedVisit], false, true), 'SLOT_VIP')
+  })
+
+  it('wantClosedSlot=true tühjale slotti on lubatud; hõivatud slot on SLOT_OCCUPIED', () => {
     const emptyVisit = {
       properties: {
         Külalised: { type: 'rollup', rollup: { type: 'number', number: 0 } },
         'VIP külastus': { type: 'checkbox', checkbox: false },
+        'Suletud slot': { type: 'checkbox', checkbox: false },
       },
     }
     const occupiedVisit = {
       properties: {
         Külalised: { type: 'rollup', rollup: { type: 'number', number: 5 } },
         'VIP külastus': { type: 'checkbox', checkbox: false },
+        'Suletud slot': { type: 'checkbox', checkbox: false },
       },
     }
-    const vipVisit = {
-      properties: {
-        Külalised: { type: 'rollup', rollup: { type: 'number', number: 2 } },
-        'VIP külastus': { type: 'checkbox', checkbox: true },
-      },
-    }
-    assert.equal(visitSlotConflict([emptyVisit], true), null)
-    assert.equal(visitSlotConflict([occupiedVisit], true), 'SLOT_OCCUPIED')
-    assert.equal(visitSlotConflict([vipVisit], false), 'SLOT_VIP')
-    assert.equal(visitSlotConflict([vipVisit], true), 'SLOT_VIP')
+    assert.equal(visitSlotConflict([emptyVisit], false, true), null)
+    assert.equal(visitSlotConflict([occupiedVisit], false, true), 'SLOT_OCCUPIED')
+    assert.equal(visitSlotConflict([occupiedVisit], false), null)
   })
 })

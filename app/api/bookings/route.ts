@@ -40,6 +40,7 @@ async function saveBookingToNotion(payload: {
   totalPrice?: number;
   visitLanguage?: 'et' | 'en' | 'ru';
   vip?: boolean;
+  closedSlot?: boolean;
   newsletter?: boolean;
   utmSource?: string;
 }): Promise<{ ok: true } | { ok: false; reason: 'SLOT_VIP' | 'SLOT_OCCUPIED' | 'NOTION_ERROR' }> {
@@ -49,6 +50,7 @@ async function saveBookingToNotion(payload: {
       timeSlot: payload.timeSlot,
       totalPrice: payload.totalPrice,
       vip: payload.vip,
+      closedSlot: payload.closedSlot,
     });
     if (!reserved.ok) return reserved;
     const created = await createVisitor({
@@ -255,7 +257,8 @@ export async function POST(request: NextRequest) {
         message: cleaned.message ? cleaned.message : undefined,
         totalPrice: Number(totalPrice),
         visitLanguage,
-        vip: closesSlot,
+        vip: isVip,
+        closedSlot: isSpecialNeeds,
         newsletter,
         utmSource,
       });

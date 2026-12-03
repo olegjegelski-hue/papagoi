@@ -5,6 +5,7 @@ import {
   extractVisitLanguageFromNotionVisitorProps,
   sortVisitLanguageLabels,
 } from '@/lib/visit-language'
+import { extractClosedSlotFlag } from '@/lib/special-needs-group'
 import { extractVipFlag } from '@/lib/vip-visit'
 
 export const dynamic = 'force-dynamic'
@@ -387,7 +388,7 @@ export async function GET(request: Request) {
             guestsValue = visitorAgg.guestSum > 0 ? visitorAgg.guestSum : null
           }
           const languages = visitorAgg.languages
-          const vip = extractVipFlag(pageProperties)
+          const vip = extractVipFlag(pageProperties) || extractClosedSlotFlag(pageProperties)
           return { date: dateValue, time: normalizedTime, guests: guestsValue, languages, vip }
         })
       )
