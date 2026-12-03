@@ -54,6 +54,23 @@ export function applyVisitorNewsletterProperty(
   visitorProps[name] = { checkbox: true }
 }
 
+/** Külastajad „Allikas (UTM)“: UTM-iga broneering kirjutab teksti; ilma UTM-ita välja ei kirjutata. */
+export function applyVisitorUtmSourceProperty(
+  visitorProps: Record<string, any>,
+  properties: Record<string, any>,
+  utmSource?: string | null
+): void {
+  if (!utmSource) return
+  const name = findProperty(properties, [
+    { type: 'rich_text', normalizedEquals: 'allikas(utm)' },
+    { type: 'rich_text', normalizedEquals: 'allikasutm' },
+  ])
+  if (!name) return
+  visitorProps[name] = {
+    rich_text: [{ type: 'text', text: { content: utmSource } }],
+  }
+}
+
 function findProperty(
   properties: Record<string, any>,
   matchers: { type?: string; normalizedIncludes?: string[]; normalizedEquals?: string }[]
@@ -351,6 +368,8 @@ export async function createVisitor(payload: {
   visitLanguage?: 'et' | 'en' | 'ru'
   /** Uudiskirja nõusolek: true → Külastajad „Uudiskiri“ = true; muidu välja ei kirjutata */
   newsletter?: boolean
+  /** Kampaania UTM: `source / medium / campaign`; tühi → välja ei kirjutata */
+  utmSource?: string
 }): Promise<boolean> {
   const NOTION_API_KEY = process.env.NOTION_API_KEY
   const NOTION_VISITORS_DATABASE_ID = process.env.NOTION_VISITORS_DATABASE_ID
@@ -496,6 +515,7 @@ export async function createVisitor(payload: {
   }
 
   applyVisitorNewsletterProperty(visitorProps, properties, payload.newsletter)
+  applyVisitorUtmSourceProperty(visitorProps, properties, payload.utmSource)
 
   const createRes = await fetchNotion('https://api.notion.com/v1/pages', {
     method: 'POST',

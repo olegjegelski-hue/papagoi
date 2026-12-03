@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { applyVisitorNewsletterProperty, isNewsletterConsent } from './notion-booking'
+import { formatUtmSource } from './booking-utm'
+import { applyVisitorNewsletterProperty, applyVisitorUtmSourceProperty, isNewsletterConsent } from './notion-booking'
 
 const messagesDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'messages')
 
@@ -19,6 +20,7 @@ const visitorDbProperties = {
   Nimi: { type: 'title' },
   Uudiskiri: { type: 'checkbox' },
   Kinnitatud: { type: 'checkbox' },
+  'Allikas (UTM)': { type: 'rich_text' },
 }
 
 describe('isNewsletterConsent', () => {
@@ -57,6 +59,56 @@ describe('applyVisitorNewsletterProperty', () => {
     const visitorProps: Record<string, unknown> = { Nimi: { title: [] } }
     applyVisitorNewsletterProperty(visitorProps, { Nimi: { type: 'title' } }, true)
     assert.deepEqual(visitorProps, { Nimi: { title: [] } })
+  })
+})
+
+describe('applyVisitorUtmSourceProperty', () => {
+  it('UTM-iga broneering kirjutab Allikas (UTM)', () => {
+    const visitorProps: Record<string, unknown> = { Nimi: { title: [] } }
+    applyVisitorUtmSourceProperty(
+      visitorProps,
+      visitorDbProperties,
+      'kinnituskiri / email / papagoi_keskus'
+    )
+    assert.deepEqual(visitorProps['Allikas (UTM)'], {
+      rich_text: [{ type: 'text', text: { content: 'kinnituskiri / email / papagoi_keskus' } }],
+    })
+  })
+
+  it('ilma UTM-ita välja ei kirjutata', () => {
+    const visitorProps: Record<string, unknown> = { Nimi: { title: [] } }
+    applyVisitorUtmSourceProperty(visitorProps, visitorDbProperties, undefined)
+    assert.equal('Allikas (UTM)' in visitorProps, false)
+    applyVisitorUtmSourceProperty(visitorProps, visitorDbProperties, '')
+    assert.equal('Allikas (UTM)' in visitorProps, false)
+    applyVisitorUtmSourceProperty(visitorProps, visitorDbProperties, null)
+    assert.equal('Allikas (UTM)' in visitorProps, false)
+  })
+
+  it('ilma Allikas (UTM) väljata ei kirjuta midagi', () => {
+    const visitorProps: Record<string, unknown> = { Nimi: { title: [] } }
+    applyVisitorUtmSourceProperty(visitorProps, { Nimi: { type: 'title' } }, 'facebook / group / papagoihommik')
+    assert.deepEqual(visitorProps, { Nimi: { title: [] } })
+  })
+
+  it('payload UTM-iga → Allikas (UTM); ilma UTM-ita välja ei kirjutata', () => {
+    const withUtm = formatUtmSource({
+      utm_source: 'facebook',
+      utm_medium: 'group',
+      utm_campaign: 'papagoihommik',
+    })
+    const visitorWith: Record<string, unknown> = {}
+    applyVisitorUtmSourceProperty(visitorWith, visitorDbProperties, withUtm)
+    assert.equal(withUtm, 'facebook / group / papagoihommik')
+    assert.deepEqual(visitorWith['Allikas (UTM)'], {
+      rich_text: [{ type: 'text', text: { content: 'facebook / group / papagoihommik' } }],
+    })
+
+    const withoutUtm = formatUtmSource({})
+    const visitorWithout: Record<string, unknown> = {}
+    applyVisitorUtmSourceProperty(visitorWithout, visitorDbProperties, withoutUtm)
+    assert.equal(withoutUtm, undefined)
+    assert.equal('Allikas (UTM)' in visitorWithout, false)
   })
 })
 
