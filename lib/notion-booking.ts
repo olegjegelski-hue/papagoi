@@ -37,6 +37,23 @@ async function fetchNotion(url: string, options: RequestInit) {
   }
 }
 
+/** Ainult selge boolean true on uudiskirja nõusolek; muu ei kirjuta välja. */
+export function isNewsletterConsent(raw: unknown): boolean {
+  return raw === true
+}
+
+/** Külastajad „Uudiskiri“: märgitud → checkbox true; märkimata → välja ei kirjutata. */
+export function applyVisitorNewsletterProperty(
+  visitorProps: Record<string, any>,
+  properties: Record<string, any>,
+  newsletter?: boolean
+): void {
+  if (newsletter !== true) return
+  const name = findProperty(properties, [{ type: 'checkbox', normalizedEquals: 'uudiskiri' }])
+  if (!name) return
+  visitorProps[name] = { checkbox: true }
+}
+
 function findProperty(
   properties: Record<string, any>,
   matchers: { type?: string; normalizedIncludes?: string[]; normalizedEquals?: string }[]
@@ -332,6 +349,8 @@ export async function createVisitor(payload: {
   totalPrice?: number
   /** Külastuse/juhendi keel – salvestatakse Notioni, kui vastav väli leidub */
   visitLanguage?: 'et' | 'en' | 'ru'
+  /** Uudiskirja nõusolek: true → Külastajad „Uudiskiri“ = true; muidu välja ei kirjutata */
+  newsletter?: boolean
 }): Promise<boolean> {
   const NOTION_API_KEY = process.env.NOTION_API_KEY
   const NOTION_VISITORS_DATABASE_ID = process.env.NOTION_VISITORS_DATABASE_ID
@@ -475,6 +494,8 @@ export async function createVisitor(payload: {
   if (groupTypePropName && groupTypeSelect && properties[groupTypePropName]?.type === 'select') {
     visitorProps[groupTypePropName] = { select: { name: groupTypeSelect } }
   }
+
+  applyVisitorNewsletterProperty(visitorProps, properties, payload.newsletter)
 
   const createRes = await fetchNotion('https://api.notion.com/v1/pages', {
     method: 'POST',

@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { sendBookingEmail } from '@/lib/email';
-import { reserveVisitSlot, createVisitor } from '@/lib/notion-booking';
+import { reserveVisitSlot, createVisitor, isNewsletterConsent } from '@/lib/notion-booking';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { errorResponse } from '@/lib/errors';
 import { captureError } from '@/lib/sentry';
@@ -35,6 +35,7 @@ async function saveBookingToNotion(payload: {
   totalPrice?: number;
   visitLanguage?: 'et' | 'en' | 'ru';
   vip?: boolean;
+  newsletter?: boolean;
 }): Promise<{ ok: true } | { ok: false; reason: 'SLOT_VIP' | 'SLOT_OCCUPIED' | 'NOTION_ERROR' }> {
   try {
     const reserved = await reserveVisitSlot({
@@ -54,6 +55,7 @@ async function saveBookingToNotion(payload: {
       message: payload.message,
       totalPrice: payload.totalPrice,
       visitLanguage: payload.visitLanguage,
+      newsletter: payload.newsletter,
     });
     if (!created) return { ok: false, reason: 'NOTION_ERROR' };
     return { ok: true };
@@ -86,6 +88,7 @@ export async function POST(request: NextRequest) {
       website, // honeypot (optional)
       joinExisting,
       visitLanguage: rawVisitLanguage,
+      newsletter: rawNewsletter,
     } = body;
 
     const cleaned = {
@@ -100,6 +103,7 @@ export async function POST(request: NextRequest) {
       website: cleanText(website, { max: 200 }),
     };
     const visitLanguage = parseVisitLanguage(rawVisitLanguage);
+    const newsletter = isNewsletterConsent(rawNewsletter);
     const isVip = isVipGroupType(cleaned.groupType);
     const isJoinRequest = isVip ? false : Boolean(joinExisting);
 
@@ -229,6 +233,7 @@ export async function POST(request: NextRequest) {
         totalPrice: Number(totalPrice),
         visitLanguage,
         vip: isVip,
+        newsletter,
       });
       if (!saved.ok) {
         if (saved.reason === 'SLOT_VIP') {

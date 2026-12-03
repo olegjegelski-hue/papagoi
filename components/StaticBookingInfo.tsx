@@ -42,6 +42,7 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitMessage, setSubmitMessage] = useState<string | null>(null)
   const [hasConsent, setHasConsent] = useState(false)
+  const [newsletterConsent, setNewsletterConsent] = useState(false)
   const [bookingsLoadError, setBookingsLoadError] = useState<string | null>(null)
   const [bookingsByDate, setBookingsByDate] = useState<Record<string, BookedSlotEntry[]>>({})
   const [isLoadingBookings, setIsLoadingBookings] = useState(false)
@@ -347,6 +348,7 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
           date: selectedDateValue,
           timeSlot: selectedTime,
           joinExisting: isVip ? false : Boolean(selectedBookingEntry),
+          newsletter: newsletterConsent,
         }),
       })
 
@@ -372,6 +374,7 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
           website: '',
         })
         setHasConsent(false)
+        setNewsletterConsent(false)
         setSelectedTime(null)
         setBookingsByDate((prev) => {
           const key = selectedDateValue
@@ -880,6 +883,17 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
                       className="mt-0.5 h-5 w-5 shrink-0 rounded border-warm-gray-300"
                     />
                     <span>{t('consent')}</span>
+                  </label>
+
+                  <label htmlFor="booking-newsletter" className="flex items-start gap-3 text-sm text-warm-gray-700">
+                    <input
+                      id="booking-newsletter"
+                      type="checkbox"
+                      checked={newsletterConsent}
+                      onChange={(event) => setNewsletterConsent(event.target.checked)}
+                      className="mt-0.5 h-5 w-5 shrink-0 rounded border-warm-gray-300"
+                    />
+                    <span>{t('newsletterConsent')}</span>
                   </label>
 
                   <button
