@@ -1,6 +1,11 @@
 import type { DonationPurpose } from '@/lib/donation'
 import { DONATION_PURPOSE_NOTION } from '@/lib/donation'
 import type { VisitMailLocale } from '@/lib/visit-language'
+import {
+  SPECIAL_NEEDS_GROUP_TYPE,
+  SPECIAL_NEEDS_NOTION_SELECT,
+  isSpecialNeedsGroupType,
+} from '@/lib/special-needs-group'
 import { VIP_GROUP_TYPE, isVipGroupType } from '@/lib/vip-visit'
 
 export type { VisitMailLocale }
@@ -80,6 +85,11 @@ export function bookingGroupTypeLabel(
     ettevote: { et: 'Ettevõte', en: 'Company', ru: 'Компания' },
     muu: { et: 'Muu', en: 'Other', ru: 'Другое' },
     'vip-kulastus': { et: 'VIP külastus', en: 'VIP visit', ru: 'VIP-визит' },
+    [SPECIAL_NEEDS_GROUP_TYPE]: {
+      et: 'Erivajadustega grupp',
+      en: 'Special needs group',
+      ru: 'Группа с особыми потребностями',
+    },
   }
   return map[groupType]?.[locale] ?? map.muu[locale]
 }
@@ -88,6 +98,7 @@ export function bookingGroupTypeLabel(
 export function groupTypeToNotionSelect(groupType?: string | null): string | undefined {
   if (!groupType?.trim()) return undefined
   if (isVipGroupType(groupType)) return 'VIP külastus'
+  if (isSpecialNeedsGroupType(groupType)) return SPECIAL_NEEDS_NOTION_SELECT
   const n = groupType.trim().toLowerCase().replace(/_/g, '-').replace(/\s+/g, '')
   return bookingGroupTypeLabel('et', n === VIP_GROUP_TYPE ? VIP_GROUP_TYPE : n)
 }

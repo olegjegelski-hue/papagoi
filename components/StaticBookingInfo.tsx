@@ -11,6 +11,11 @@ import { utmParamsFromSearch } from '@/lib/booking-utm'
 import { trackGoogleAdsBooking } from '@/lib/google-ads'
 import { trackBooking } from '@/lib/meta'
 import {
+  SPECIAL_NEEDS_GROUP_TYPE,
+  SPECIAL_NEEDS_MIN_PEOPLE,
+  isSpecialNeedsGroupType,
+} from '@/lib/special-needs-group'
+import {
   VIP_GROUP_TYPE,
   VIP_MAX_PEOPLE,
   isVipGroupType,
@@ -58,6 +63,8 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
     website: '',
   })
   const isVip = isVipGroupType(formData.groupType)
+  const isSpecialNeeds = isSpecialNeedsGroupType(formData.groupType)
+  const isPrivateSlot = isVip || isSpecialNeeds
   const calendarDays = eachDayOfInterval({
     start: startOfWeek(monthDate, { weekStartsOn: 1 }),
     end: endOfWeek(endOfMonth(monthDate), { weekStartsOn: 1 }),
@@ -99,15 +106,22 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
     () => bookedEntriesForSelectedDate.find((entry) => entry.time === selectedTime) || null,
     [bookedEntriesForSelectedDate, selectedTime]
   )
-  const minGroupSize = isVip ? 1 : selectedBookingEntry ? 1 : 3
+  const minGroupSize = isVip
+    ? 1
+    : isSpecialNeeds
+      ? SPECIAL_NEEDS_MIN_PEOPLE
+      : selectedBookingEntry
+        ? 1
+        : 3
   const remainingSeats = useMemo(() => {
     if (isVip) return VIP_MAX_PEOPLE
+    if (isSpecialNeeds) return 20
     if (!selectedTime) return 20
     if (!selectedBookingEntry) return 20
     if (selectedBookingEntry.vip) return 0
     if (selectedBookingEntry.guests === null) return null
     return Math.max(0, 20 - selectedBookingEntry.guests)
-  }, [selectedBookingEntry, selectedTime, isVip])
+  }, [selectedBookingEntry, selectedTime, isVip, isSpecialNeeds])
   const formatJoinPlaces = (remaining: number | null) => {
     if (remaining === null) return t('guestsNotSet')
     return t('joinPlaces', { count: remaining })
@@ -153,7 +167,7 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
       if (fullSlots.includes(time)) return false
       const bookedEntry = bookedEntriesForSelectedDate.find((e) => e.time === time)
       if (bookedEntry?.vip) return false
-      if (isVip) {
+      if (isPrivateSlot) {
         const occupied =
           Boolean(bookedEntry) &&
           (bookedEntry!.vip || bookedEntry!.guests === null || (bookedEntry!.guests ?? 0) > 0)
@@ -171,7 +185,7 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
       const cutoff = addMinutes(slotStart, -30)
       return isBefore(now, cutoff)
     })
-  }, [restBlockedTimes, selectedDate, timeSlots, fullSlots, bookedEntriesForSelectedDate, isVip])
+  }, [restBlockedTimes, selectedDate, timeSlots, fullSlots, bookedEntriesForSelectedDate, isVip, isPrivateSlot])
 
   const isJoinableTime = (time: string) => {
     if (!selectedDate) return false
@@ -348,7 +362,7 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
           ...formData,
           date: selectedDateValue,
           timeSlot: selectedTime,
-          joinExisting: isVip ? false : Boolean(selectedBookingEntry),
+          joinExisting: isPrivateSlot ? false : Boolean(selectedBookingEntry),
           newsletter: newsletterConsent,
           ...utmParamsFromSearch(window.location.search),
         }),
@@ -370,7 +384,7 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
           email: '',
           phone: '',
           groupSize: '',
-          groupType: isVip ? VIP_GROUP_TYPE : '',
+          groupType: isVip ? VIP_GROUP_TYPE : isSpecialNeeds ? SPECIAL_NEEDS_GROUP_TYPE : '',
           visitLanguage: visitLanguageFromLocale(locale),
           message: '',
           website: '',
@@ -390,13 +404,13 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
                       ...e,
                       guests: (e.guests ?? 0) + groupSizeNum,
                       languages: sortVisitLanguageLabels([...e.languages, notionLang]),
-                      vip: e.vip || isVip,
+                      vip: e.vip || isPrivateSlot,
                     }
                   : e
               )
             : [
                 ...entries,
-                { time: selectedTime, guests: groupSizeNum, languages: [notionLang], vip: isVip },
+                { time: selectedTime, guests: groupSizeNum, languages: [notionLang], vip: isPrivateSlot },
               ].sort((a, b) => a.time.localeCompare(b.time))
           return { ...prev, [key]: newEntries }
         })
@@ -486,12 +500,14 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
             >
               <option value="">{t('groupTypePlaceholder')}</option>
               <option value={VIP_GROUP_TYPE}>{t('groupTypeVip')}</option>
+              <option value={SPECIAL_NEEDS_GROUP_TYPE}>{t('groupTypeSpecialNeeds')}</option>
               <option value="perevisit">{t('groupTypeFamily')}</option>
               <option value="kool">{t('groupTypeSchool')}</option>
               <option value="ettevote">{t('groupTypeBusiness')}</option>
               <option value="muu">{t('groupTypeOther')}</option>
             </select>
             {isVip && <p className="text-sm text-deep-anthracite">{t('vipHint')}</p>}
+            {isSpecialNeeds && <p className="text-sm text-deep-anthracite">{t('groupTypeSpecialNeedsHint')}</p>}
           </div>
 
           {bookingsLoadError && !isLoadingBookings && (
@@ -639,7 +655,7 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
                           ? null
                           : Math.max(0, 20 - entry.guests)
                       const canJoin =
-                        !isVip &&
+                        !isPrivateSlot &&
                         !entry.vip &&
                         entry.time !== 'Määramata' &&
                         remaining !== null &&
@@ -759,8 +775,8 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
                         {t('labelGroupSize')}
                         {isVip
                           ? ` (${t('labelGroupSizeVip')})`
-                          : minGroupSize === 3
-                            ? ` (${t('labelGroupSizeMin', { min: 3 })})`
+                          : minGroupSize >= 3
+                            ? ` (${t('labelGroupSizeMin', { min: minGroupSize })})`
                             : ` (${t('labelGroupSizeMinOne')})`}{' '}
                         *
                       </label>
@@ -780,7 +796,9 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
                         {isVip
                           ? t('vipGroupSizeHint')
                           : `${t('minGroupSize', { min: minGroupSize })}${
-                              remainingSeats !== null ? ` • ${t('freePlaces', { count: remainingSeats })}` : ''
+                              !isPrivateSlot && remainingSeats !== null
+                                ? ` • ${t('freePlaces', { count: remainingSeats })}`
+                                : ''
                             }`}
                       </p>
                     </div>
@@ -814,6 +832,7 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
                       >
                         <option value="">{t('groupTypePlaceholder')}</option>
                         <option value={VIP_GROUP_TYPE}>{t('groupTypeVip')}</option>
+                        <option value={SPECIAL_NEEDS_GROUP_TYPE}>{t('groupTypeSpecialNeeds')}</option>
                         <option value="perevisit">{t('groupTypeFamily')}</option>
                         <option value="kool">{t('groupTypeSchool')}</option>
                         <option value="ettevote">{t('groupTypeBusiness')}</option>

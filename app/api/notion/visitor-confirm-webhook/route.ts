@@ -7,6 +7,8 @@ import {
   parseVisitMailLocale,
   type VisitMailLocale,
 } from '@/lib/visit-language'
+import { extractGroupTypeFromNotionVisitorProps } from '@/lib/notion-booking'
+import { confirmationUsesVipCopy } from '@/lib/special-needs-group'
 import { extractVipFlag, vipVisitPrice } from '@/lib/vip-visit'
 
 export const dynamic = 'force-dynamic'
@@ -467,6 +469,11 @@ export async function POST(request: NextRequest) {
         debugVisitRaw = { ...debugVisitRaw, visitFetchError: visitPageRes.status, visitFetchErrorText: errText?.slice(0, 200) }
       }
     }
+
+    visitIsVip = confirmationUsesVipCopy(
+      visitIsVip,
+      extractGroupTypeFromNotionVisitorProps(props)
+    )
 
     if (!dateStr) {
       const fallback = new Date()

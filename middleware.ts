@@ -4,6 +4,7 @@ import { etBlogPostPathFromLocalized } from './lib/blog-post-locale'
 import { annetusRedirect, ristiisaRedirect, type ClosedPageRedirect } from './lib/closed-page-redirects'
 import { RISTIISA_ENABLED } from './lib/features'
 import { hommikRedirect } from './lib/hommik-redirect'
+import { rahulikRedirect } from './lib/rahulik-redirect'
 import { routing } from './i18n/routing'
 
 const handleI18n = createMiddleware(routing)
@@ -80,6 +81,16 @@ function hommikPageRedirect(request: NextRequest): NextResponse | null {
   return NextResponse.redirect(url, dest.status)
 }
 
+/** /rahulik — kampaania lühilink Rahuliku tunni UTM-iga /et/broneeri peale. */
+function rahulikPageRedirect(request: NextRequest): NextResponse | null {
+  const dest = rahulikRedirect(request.nextUrl.pathname)
+  if (!dest) return null
+  const url = request.nextUrl.clone()
+  url.pathname = dest.pathname
+  url.search = dest.search
+  return NextResponse.redirect(url, dest.status)
+}
+
 export default function middleware(request: NextRequest) {
   return (
     toetusegaRedirect(request) ??
@@ -88,6 +99,7 @@ export default function middleware(request: NextRequest) {
     annetusPageRedirect(request) ??
     blogPostLocaleRedirect(request) ??
     hommikPageRedirect(request) ??
+    rahulikPageRedirect(request) ??
     handleI18n(request)
   )
 }

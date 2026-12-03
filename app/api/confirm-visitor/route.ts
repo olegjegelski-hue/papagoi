@@ -7,6 +7,8 @@ import {
   parseVisitMailLocale,
   type VisitMailLocale,
 } from '@/lib/visit-language'
+import { extractGroupTypeFromNotionVisitorProps } from '@/lib/notion-booking'
+import { confirmationUsesVipCopy } from '@/lib/special-needs-group'
 import { extractVipFlag, vipVisitPrice } from '@/lib/vip-visit'
 
 export const dynamic = 'force-dynamic'
@@ -216,6 +218,11 @@ export async function GET(request: NextRequest) {
         }
       }
     }
+
+    visitIsVip = confirmationUsesVipCopy(
+      visitIsVip,
+      extractGroupTypeFromNotionVisitorProps(props)
+    )
 
     if (!dateStr) {
       dateStr = formatVisitDateLong(new Date().toISOString(), mailLocale)
