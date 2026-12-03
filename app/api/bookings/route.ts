@@ -9,6 +9,10 @@ import { captureError } from '@/lib/sentry';
 import { isAllowedOrigin } from '@/lib/origin';
 import { cleanText } from '@/lib/sanitize';
 import {
+  SPECIAL_NEEDS_MIN_PEOPLE,
+  isSpecialNeedsGroupType,
+} from '@/lib/special-needs-group';
+import {
   VIP_MAX_PEOPLE,
   VIP_MIN_PEOPLE,
   isVipGroupType,
@@ -36,6 +40,7 @@ async function saveBookingToNotion(payload: {
   totalPrice?: number;
   visitLanguage?: 'et' | 'en' | 'ru';
   vip?: boolean;
+  closedSlot?: boolean;
   newsletter?: boolean;
   utmSource?: string;
 }): Promise<{ ok: true } | { ok: false; reason: 'SLOT_VIP' | 'SLOT_OCCUPIED' | 'NOTION_ERROR' }> {
@@ -45,6 +50,7 @@ async function saveBookingToNotion(payload: {
       timeSlot: payload.timeSlot,
       totalPrice: payload.totalPrice,
       vip: payload.vip,
+      closedSlot: payload.closedSlot,
     });
     if (!reserved.ok) return reserved;
     const created = await createVisitor({
@@ -116,7 +122,9 @@ export async function POST(request: NextRequest) {
       utm_campaign: rawUtmCampaign,
     });
     const isVip = isVipGroupType(cleaned.groupType);
-    const isJoinRequest = isVip ? false : Boolean(joinExisting);
+    const isSpecialNeeds = isSpecialNeedsGroupType(cleaned.groupType);
+    const closesSlot = isVip || isSpecialNeeds;
+    const isJoinRequest = closesSlot ? false : Boolean(joinExisting);
 
     // Validate required fields
     if (!cleaned.name || !cleaned.email || !cleaned.phone || !cleaned.groupSize) {
@@ -188,7 +196,13 @@ export async function POST(request: NextRequest) {
 
     // Validate group size
     const groupSizeNum = Number(cleaned.groupSize);
-    const minGroupSize = isVip ? VIP_MIN_PEOPLE : isJoinRequest ? 1 : 3;
+    const minGroupSize = isVip
+      ? VIP_MIN_PEOPLE
+      : isSpecialNeeds
+        ? SPECIAL_NEEDS_MIN_PEOPLE
+        : isJoinRequest
+          ? 1
+          : 3;
     if (isNaN(groupSizeNum) || groupSizeNum < minGroupSize) {
       return NextResponse.json(
         errorResponse('VALIDATION_ERROR', `Minimaalne grupi suurus on ${minGroupSize} inimest`),
@@ -244,6 +258,7 @@ export async function POST(request: NextRequest) {
         totalPrice: Number(totalPrice),
         visitLanguage,
         vip: isVip,
+        closedSlot: isSpecialNeeds,
         newsletter,
         utmSource,
       });

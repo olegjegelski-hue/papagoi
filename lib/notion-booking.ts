@@ -7,6 +7,7 @@
 import { randomBytes } from 'crypto'
 import { fromZonedTime, formatInTimeZone } from 'date-fns-tz'
 import { groupTypeToNotionSelect } from '@/lib/email-i18n'
+import { extractClosedSlotFlag, isClosedSlotPropertyName } from '@/lib/special-needs-group'
 import { extractVipFlag, isVipVisitPropertyName } from '@/lib/vip-visit'
 
 /** Notioni väljanimed: ä/ö/ü/õ → ASCII, tühikud maha. */
@@ -103,6 +104,36 @@ function findVipCheckboxPropName(properties: Record<string, any>): string | null
   )
 }
 
+function findClosedSlotCheckboxPropName(properties: Record<string, any>): string | null {
+  return (
+    Object.keys(properties).find(
+      (key) => properties[key]?.type === 'checkbox' && isClosedSlotPropertyName(key)
+    ) || null
+  )
+}
+
+/** Külastused linnukesed: VIP → „VIP külastus“; erivajadustega grupp → „Suletud slot“, mitte VIP. */
+export function applyVisitSlotCheckboxes(
+  visitProps: Record<string, any>,
+  properties: Record<string, any>,
+  flags: { vip?: boolean; closedSlot?: boolean }
+): void {
+  const setVip = Boolean(flags.vip)
+  const setClosedSlot = Boolean(flags.closedSlot) && !setVip
+  if (setVip) {
+    const name = findVipCheckboxPropName(properties)
+    if (name) visitProps[name] = { checkbox: true }
+  }
+  if (setClosedSlot) {
+    const name = findClosedSlotCheckboxPropName(properties)
+    if (name) visitProps[name] = { checkbox: true }
+  }
+}
+
+export function isVisitSlotClosed(properties: Record<string, any> | null | undefined): boolean {
+  return extractVipFlag(properties) || extractClosedSlotFlag(properties)
+}
+
 export function extractGuestCount(properties: Record<string, any>): number {
   const priceLike = (n: string) =>
     n.includes('summa') || n.includes('hind') || n.includes('price') || n.includes('euro')
@@ -135,12 +166,14 @@ export function extractGuestCount(properties: Record<string, any>): number {
 /** VIP/tavasloti konflikt olemasolevate Külastused-kirjete põhjal (ilma Notion API-ta). */
 export function visitSlotConflict(
   existingPages: { properties?: Record<string, any> }[],
-  wantVip: boolean
+  wantVip: boolean,
+  wantClosedSlot = false
 ): 'SLOT_VIP' | 'SLOT_OCCUPIED' | null {
+  const wantExclusive = wantVip || wantClosedSlot
   for (const page of existingPages) {
     const pageProps = page.properties || {}
-    if (extractVipFlag(pageProps)) return 'SLOT_VIP'
-    if (wantVip && extractGuestCount(pageProps) > 0) return 'SLOT_OCCUPIED'
+    if (isVisitSlotClosed(pageProps)) return 'SLOT_VIP'
+    if (wantExclusive && extractGuestCount(pageProps) > 0) return 'SLOT_OCCUPIED'
   }
   return null
 }
@@ -154,6 +187,7 @@ export async function findOrCreateVisit(payload: {
   timeSlot?: string
   totalPrice?: number
   vip?: boolean
+  closedSlot?: boolean
 }): Promise<string | null> {
   const reserved = await reserveVisitSlot(payload)
   return reserved.ok ? reserved.visitId : null
@@ -167,6 +201,7 @@ export async function reserveVisitSlot(payload: {
   timeSlot?: string
   totalPrice?: number
   vip?: boolean
+  closedSlot?: boolean
 }): Promise<ReserveVisitResult> {
   const NOTION_API_KEY = process.env.NOTION_API_KEY
   const NOTION_VISITS_DATABASE_ID = process.env.NOTION_VISITS_DATABASE_ID
@@ -177,6 +212,8 @@ export async function reserveVisitSlot(payload: {
 
   const dbId = NOTION_VISITS_DATABASE_ID.replace(/-/g, '')
   const wantVip = Boolean(payload.vip)
+  const wantClosedSlot = Boolean(payload.closedSlot) && !wantVip
+  const wantExclusive = wantVip || wantClosedSlot
 
   const dbRes = await fetchNotion(`https://api.notion.com/v1/databases/${dbId}`, {
     method: 'GET',
@@ -193,6 +230,7 @@ export async function reserveVisitSlot(payload: {
   const dbData = await dbRes.json()
   const properties = dbData.properties || {}
   const vipPropName = findVipCheckboxPropName(properties)
+  const closedSlotPropName = findClosedSlotCheckboxPropName(properties)
 
   const datePropName = findProperty(properties, [
     { type: 'date', normalizedIncludes: ['kuupaev'] },
@@ -259,7 +297,7 @@ export async function reserveVisitSlot(payload: {
   const queryData = await queryRes.json()
   const existingPages: any[] = queryData.results || []
 
-  const conflict = visitSlotConflict(existingPages, wantVip)
+  const conflict = visitSlotConflict(existingPages, wantVip, wantClosedSlot)
   if (conflict) {
     return { ok: false, reason: conflict }
   }
@@ -267,10 +305,12 @@ export async function reserveVisitSlot(payload: {
   const emptyExisting = existingPages.find((page) => extractGuestCount(page.properties || {}) === 0)
   const joinable = existingPages[0]
 
-  if (wantVip) {
+  if (wantExclusive) {
     const reusable = emptyExisting
     if (reusable) {
-      if (vipPropName) {
+      const patchProps: Record<string, any> = {}
+      applyVisitSlotCheckboxes(patchProps, properties, { vip: wantVip, closedSlot: wantClosedSlot })
+      if (Object.keys(patchProps).length > 0) {
         const patchRes = await fetchNotion(
           `https://api.notion.com/v1/pages/${String(reusable.id).replace(/-/g, '')}`,
           {
@@ -281,13 +321,17 @@ export async function reserveVisitSlot(payload: {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              properties: { [vipPropName]: { checkbox: true } },
+              properties: patchProps,
             }),
           }
         )
         if (!patchRes.ok) {
-          console.error('Notion VIP linnukese uuendus ebaõnnestus:', patchRes.status)
+          console.error('Notion slotti linnukese uuendus ebaõnnestus:', patchRes.status)
         }
+      } else if (wantVip && !vipPropName) {
+        console.warn('Notion Külastused: VIP külastus checkboxi ei leitud')
+      } else if (wantClosedSlot && !closedSlotPropName) {
+        console.warn('Notion Külastused: Suletud slot checkboxi ei leitud')
       }
       return { ok: true, visitId: reusable.id }
     }
@@ -323,10 +367,11 @@ export async function reserveVisitSlot(payload: {
       }
     }
   }
-  if (wantVip && vipPropName) {
-    visitProps[vipPropName] = { checkbox: true }
-  } else if (wantVip && !vipPropName) {
+  applyVisitSlotCheckboxes(visitProps, properties, { vip: wantVip, closedSlot: wantClosedSlot })
+  if (wantVip && !vipPropName) {
     console.warn('Notion Külastused: VIP külastus checkboxi ei leitud')
+  } else if (wantClosedSlot && !closedSlotPropName) {
+    console.warn('Notion Külastused: Suletud slot checkboxi ei leitud')
   }
 
   const createRes = await fetchNotion('https://api.notion.com/v1/pages', {
