@@ -11,7 +11,7 @@ Kehtib iga ülesande kohta, mis tuleb Notioni baasist „Kodulehed – plaan & e
 
 Kui ülesanne on tehtud (DoD täidetud, kontrollid OK):
 
-1. **Commit ja push ülesande oma harusse** (ingliskeelne sõnum; ära committa `.env` / saladusi). Ava PR baasiga `main`. Kui ülesanne koodi ei muutnud, PR-i ei avata.
+1. **Commit ja push ülesande oma harusse** (sõnumi keel nagu master-reeglis — vt selle commit-sõnumite punkti; ära committa `.env` / saladusi). Ava PR baasiga `main`. Kui ülesanne koodi ei muutnud, PR-i ei avata.
 2. **Raport Notionisse** — lisa ülesande lehe LÕPPU (`insert_content`, position end) uus sektsioon „Raport (Cursor, <kuupäev>)“: haru, commit(id), iga muudetud faili tee, PR link, mida tehti, mida EI tehtud, kuidas kontrollisid.
 3. **Staatus → `Ülevaatusel`** (`update_properties`).
 4. **Viimane samm — signaalcommit:** `git commit --allow-empty -m "chore: Notion report ready"` ja push samasse harusse. See commit annab Claude'ile märku, et raport on Notionis ja töö on ülevaatuseks valmis. Pärast seda selles harus enam midagi ei pushita.
