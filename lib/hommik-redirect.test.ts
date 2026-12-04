@@ -7,7 +7,7 @@ describe('hommikRedirect', () => {
   it('suunab /hommik broneerimislehele Papagoihommiku UTM-iga', () => {
     assert.deepEqual(hommikRedirect('/hommik'), {
       pathname: '/et/broneeri',
-      search: '?utm_source=facebook&utm_medium=group&utm_campaign=papagoihommik',
+      search: '?group=beebihommik&utm_source=facebook&utm_medium=group&utm_campaign=papagoihommik',
       status: 301,
     })
     assert.deepEqual(hommikRedirect('/hommik/'), HOMMIK_REDIRECT)

@@ -12,7 +12,16 @@ import { buildReviewCronSummaryContent } from '../scripts/send-review-invites'
 
 describe('review invite group-type variants', () => {
   it('Perevisit / Muu / VIP → annetus + A (lapsevanem)', () => {
-    for (const groupType of ['Perevisit', 'perevisit', 'Muu', 'muu', 'VIP külastus', 'vip-kulastus']) {
+    for (const groupType of [
+      'Perevisit',
+      'perevisit',
+      'Muu',
+      'muu',
+      'VIP külastus',
+      'vip-kulastus',
+      'Beebihommik',
+      'beebihommik',
+    ]) {
       assert.equal(shouldShowReviewDonationLine(groupType), true, groupType)
       assert.equal(reviewDonateVariant(groupType), 'default', groupType)
       assert.equal(reviewFundingVariant(groupType), 'parent', groupType)

@@ -11,13 +11,18 @@ import { utmParamsFromSearch } from '@/lib/booking-utm'
 import { trackGoogleAdsBooking } from '@/lib/google-ads'
 import { trackBooking } from '@/lib/meta'
 import {
+  BABY_MORNING_GROUP_TYPE,
+  isBabyMorningGroupType,
+} from '@/lib/baby-morning-group'
+import { minGroupSizeForBooking } from '@/lib/booking-min-people'
+import {
   SPECIAL_NEEDS_GROUP_TYPE,
-  SPECIAL_NEEDS_MIN_PEOPLE,
   isSpecialNeedsGroupType,
 } from '@/lib/special-needs-group'
 import {
   VIP_GROUP_TYPE,
   VIP_MAX_PEOPLE,
+  groupTypeFromQuery,
   isVipGroupType,
   vipSlotsForDate,
   vipVisitPrice,
@@ -57,14 +62,16 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
     email: '',
     phone: '',
     groupSize: '',
-    groupType: isVipGroupType(initialGroupType) ? VIP_GROUP_TYPE : '',
+    groupType: groupTypeFromQuery(initialGroupType),
     visitLanguage: visitLanguageFromLocale(locale) as VisitLanguageCode,
     message: '',
     website: '',
   })
   const isVip = isVipGroupType(formData.groupType)
   const isSpecialNeeds = isSpecialNeedsGroupType(formData.groupType)
+  const isBabyMorning = isBabyMorningGroupType(formData.groupType)
   const isPrivateSlot = isVip || isSpecialNeeds
+  const showMinSixHint = isSpecialNeeds || isBabyMorning
   const calendarDays = eachDayOfInterval({
     start: startOfWeek(monthDate, { weekStartsOn: 1 }),
     end: endOfWeek(endOfMonth(monthDate), { weekStartsOn: 1 }),
@@ -106,13 +113,10 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
     () => bookedEntriesForSelectedDate.find((entry) => entry.time === selectedTime) || null,
     [bookedEntriesForSelectedDate, selectedTime]
   )
-  const minGroupSize = isVip
-    ? 1
-    : isSpecialNeeds
-      ? SPECIAL_NEEDS_MIN_PEOPLE
-      : selectedBookingEntry
-        ? 1
-        : 3
+  const minGroupSize = minGroupSizeForBooking(
+    formData.groupType,
+    Boolean(selectedBookingEntry)
+  )
   const remainingSeats = useMemo(() => {
     if (isVip) return VIP_MAX_PEOPLE
     if (isSpecialNeeds) return 20
@@ -384,7 +388,13 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
           email: '',
           phone: '',
           groupSize: '',
-          groupType: isVip ? VIP_GROUP_TYPE : isSpecialNeeds ? SPECIAL_NEEDS_GROUP_TYPE : '',
+          groupType: isVip
+            ? VIP_GROUP_TYPE
+            : isSpecialNeeds
+              ? SPECIAL_NEEDS_GROUP_TYPE
+              : isBabyMorning
+                ? BABY_MORNING_GROUP_TYPE
+                : '',
           visitLanguage: visitLanguageFromLocale(locale),
           message: '',
           website: '',
@@ -500,14 +510,15 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
             >
               <option value="">{t('groupTypePlaceholder')}</option>
               <option value={VIP_GROUP_TYPE}>{t('groupTypeVip')}</option>
-              <option value={SPECIAL_NEEDS_GROUP_TYPE}>{t('groupTypeSpecialNeeds')}</option>
               <option value="perevisit">{t('groupTypeFamily')}</option>
+              <option value={BABY_MORNING_GROUP_TYPE}>{t('groupTypeBabyMorning')}</option>
               <option value="kool">{t('groupTypeSchool')}</option>
+              <option value={SPECIAL_NEEDS_GROUP_TYPE}>{t('groupTypeSpecialNeeds')}</option>
               <option value="ettevote">{t('groupTypeBusiness')}</option>
               <option value="muu">{t('groupTypeOther')}</option>
             </select>
             {isVip && <p className="text-sm text-deep-anthracite">{t('vipHint')}</p>}
-            {isSpecialNeeds && <p className="text-sm text-deep-anthracite">{t('groupTypeSpecialNeedsHint')}</p>}
+            {showMinSixHint && <p className="text-sm text-deep-anthracite">{t('groupTypeSpecialNeedsHint')}</p>}
           </div>
 
           {bookingsLoadError && !isLoadingBookings && (
@@ -832,12 +843,16 @@ export default function StaticBookingInfo({ initialGroupType = '' }: { initialGr
                       >
                         <option value="">{t('groupTypePlaceholder')}</option>
                         <option value={VIP_GROUP_TYPE}>{t('groupTypeVip')}</option>
-                        <option value={SPECIAL_NEEDS_GROUP_TYPE}>{t('groupTypeSpecialNeeds')}</option>
                         <option value="perevisit">{t('groupTypeFamily')}</option>
+                        <option value={BABY_MORNING_GROUP_TYPE}>{t('groupTypeBabyMorning')}</option>
                         <option value="kool">{t('groupTypeSchool')}</option>
+                        <option value={SPECIAL_NEEDS_GROUP_TYPE}>{t('groupTypeSpecialNeeds')}</option>
                         <option value="ettevote">{t('groupTypeBusiness')}</option>
                         <option value="muu">{t('groupTypeOther')}</option>
                       </select>
+                      {showMinSixHint && (
+                        <p className="text-sm text-deep-anthracite">{t('groupTypeSpecialNeedsHint')}</p>
+                      )}
                     </div>
                     <div className="space-y-2 w-full">
                       <label htmlFor="booking-visit-language" className="text-sm font-semibold text-deep-anthracite">

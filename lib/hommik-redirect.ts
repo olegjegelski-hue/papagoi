@@ -5,7 +5,7 @@
 
 export const HOMMIK_REDIRECT = {
   pathname: '/et/broneeri',
-  search: '?utm_source=facebook&utm_medium=group&utm_campaign=papagoihommik',
+  search: '?group=beebihommik&utm_source=facebook&utm_medium=group&utm_campaign=papagoihommik',
   status: 301 as const,
 }
 

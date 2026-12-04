@@ -2,6 +2,11 @@ import type { DonationPurpose } from '@/lib/donation'
 import { DONATION_PURPOSE_NOTION } from '@/lib/donation'
 import type { VisitMailLocale } from '@/lib/visit-language'
 import {
+  BABY_MORNING_GROUP_TYPE,
+  BABY_MORNING_NOTION_SELECT,
+  isBabyMorningGroupType,
+} from '@/lib/baby-morning-group'
+import {
   SPECIAL_NEEDS_GROUP_TYPE,
   SPECIAL_NEEDS_NOTION_SELECT,
   isSpecialNeedsGroupType,
@@ -85,6 +90,11 @@ export function bookingGroupTypeLabel(
     ettevote: { et: 'Ettevõte', en: 'Company', ru: 'Компания' },
     muu: { et: 'Muu', en: 'Other', ru: 'Другое' },
     'vip-kulastus': { et: 'VIP külastus', en: 'VIP visit', ru: 'VIP-визит' },
+    [BABY_MORNING_GROUP_TYPE]: {
+      et: 'Beebihommik',
+      en: 'Baby morning',
+      ru: 'Утро для малышей',
+    },
     [SPECIAL_NEEDS_GROUP_TYPE]: {
       et: 'Erivajadustega grupp',
       en: 'Special needs group',
@@ -99,6 +109,7 @@ export function groupTypeToNotionSelect(groupType?: string | null): string | und
   if (!groupType?.trim()) return undefined
   if (isVipGroupType(groupType)) return 'VIP külastus'
   if (isSpecialNeedsGroupType(groupType)) return SPECIAL_NEEDS_NOTION_SELECT
+  if (isBabyMorningGroupType(groupType)) return BABY_MORNING_NOTION_SELECT
   const n = groupType.trim().toLowerCase().replace(/_/g, '-').replace(/\s+/g, '')
   return bookingGroupTypeLabel('et', n === VIP_GROUP_TYPE ? VIP_GROUP_TYPE : n)
 }
@@ -123,6 +134,7 @@ function canonicalReviewGroupType(groupType?: string | null): CanonicalReviewGro
   if (raw === 'Muu') return 'Muu'
   if (raw === 'VIP külastus') return 'VIP külastus'
   if (isVipGroupType(raw)) return 'VIP külastus'
+  if (isBabyMorningGroupType(raw)) return 'Perevisit'
   const n = raw.toLowerCase().replace(/_/g, '-').replace(/\s+/g, '')
   if (n === 'kool') return 'Kool/Lasteaed'
   if (n === 'perevisit') return 'Perevisit'

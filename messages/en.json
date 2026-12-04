@@ -651,6 +651,7 @@
     "groupTypeBusiness": "Company",
     "groupTypeOther": "Other",
     "groupTypeVip": "VIP visit",
+    "groupTypeBabyMorning": "Baby morning",
     "groupTypeSpecialNeeds": "Special needs group",
     "groupTypeSpecialNeedsHint": "at least 6 people",
     "vipHint": "A VIP visit always creates a new private visit — you cannot join an existing group. 1–20 people.",

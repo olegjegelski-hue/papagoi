@@ -8,13 +8,10 @@ import { errorResponse } from '@/lib/errors';
 import { captureError } from '@/lib/sentry';
 import { isAllowedOrigin } from '@/lib/origin';
 import { cleanText } from '@/lib/sanitize';
-import {
-  SPECIAL_NEEDS_MIN_PEOPLE,
-  isSpecialNeedsGroupType,
-} from '@/lib/special-needs-group';
+import { minGroupSizeForBooking } from '@/lib/booking-min-people';
+import { isSpecialNeedsGroupType } from '@/lib/special-needs-group';
 import {
   VIP_MAX_PEOPLE,
-  VIP_MIN_PEOPLE,
   isVipGroupType,
   isVipTimeAllowed,
   vipVisitPrice,
@@ -196,13 +193,7 @@ export async function POST(request: NextRequest) {
 
     // Validate group size
     const groupSizeNum = Number(cleaned.groupSize);
-    const minGroupSize = isVip
-      ? VIP_MIN_PEOPLE
-      : isSpecialNeeds
-        ? SPECIAL_NEEDS_MIN_PEOPLE
-        : isJoinRequest
-          ? 1
-          : 3;
+    const minGroupSize = minGroupSizeForBooking(cleaned.groupType, isJoinRequest);
     if (isNaN(groupSizeNum) || groupSizeNum < minGroupSize) {
       return NextResponse.json(
         errorResponse('VALIDATION_ERROR', `Minimaalne grupi suurus on ${minGroupSize} inimest`),

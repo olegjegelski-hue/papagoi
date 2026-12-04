@@ -3,6 +3,8 @@
  * Kasutavad broneerimisvorm, API, e-kirjad ja Meta CAPI.
  */
 
+import { BABY_MORNING_GROUP_TYPE, isBabyMorningGroupType } from '@/lib/baby-morning-group'
+
 export const VIP_GROUP_TYPE = 'vip-kulastus'
 
 /** Tööpäeviti kõik täistunnid 10:00–18:00 (sama võrk mis vormi timeSlots). */
@@ -49,7 +51,9 @@ export function isVipGroupType(groupType?: string | null): boolean {
 export function groupTypeFromQuery(value?: string | string[] | null): string {
   const raw = Array.isArray(value) ? value[0] : value
   if (!raw) return ''
-  return isVipGroupType(raw) ? VIP_GROUP_TYPE : ''
+  if (isVipGroupType(raw)) return VIP_GROUP_TYPE
+  if (isBabyMorningGroupType(raw)) return BABY_MORNING_GROUP_TYPE
+  return ''
 }
 
 /** VIP külastuse koguhind inimeste arvu järgi. Null, kui arv pole 1–20. */
