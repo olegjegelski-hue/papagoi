@@ -53,6 +53,12 @@
     "subtitle": "Osta kinkekaart ja rõõmusta kedagi papagoide-külastusega.",
     "buyGiftCard": "Osta kinkekaart"
   },
+  "SeasonalBanner": {
+    "christmasText": "Jõulukink, mis jõuab kohe e-postile — kinkekaart papagoide juurde.",
+    "christmasCta": "Osta kinkekaart",
+    "afterText": "Said jõuludeks kinkekaardi? Broneeri aeg koolivaheajaks.",
+    "afterCta": "Broneeri aeg"
+  },
   "Home": {
     "partner": {
       "heading": "Koostööpartner",
@@ -215,6 +221,7 @@
   "KinkekaartPage": {
     "title": "Kinkekaart",
     "intro": "Kingi lähedasele külastus Papagoi Keskuses. Digitaalne kinkekaart on ideaalne sünnipäevaks, juubeliks või lihtsalt hea meele tegemiseks.",
+    "instantNote": "Kinkekaart jõuab kohe pärast makset e-postile — sobib ka viimasel minutil.",
     "digitalGiftCard": "Digitaalne kinkekaart",
     "howItWorks": "Kuidas see töötab?",
     "step1Title": "Vali summa",

@@ -64,6 +64,9 @@ export default async function KinkekaartPage({ params }: Props) {
             </span>
           </h1>
           <p className="text-xl text-deep-anthracite-700 max-w-3xl mx-auto">{t('intro')}</p>
+          <p className="mt-6 max-w-3xl mx-auto rounded-xl border border-papagoi-orange/30 bg-gradient-to-r from-orange-50 to-red-50 px-4 py-3 text-base md:text-lg font-medium text-deep-anthracite">
+            {t('instantNote')}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">

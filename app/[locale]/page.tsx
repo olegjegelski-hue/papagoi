@@ -7,10 +7,18 @@ import TestimonialsSection from '@/components/testimonials-section'
 import SectionDivider from '@/components/SectionDivider'
 import PetsVillaLink from '@/components/PetsVillaLink'
 import HomePartners from '@/components/HomePartners'
+import SeasonalBanner from '@/components/SeasonalBanner'
 import { ExternalLink } from 'lucide-react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { getSiteUrl, pageAlternates, shareImages } from '@/lib/seo'
+import {
+  getSeasonalBannerPeriod,
+  shouldPromoteHomeGiftCardCta,
+} from '@/lib/seasonal-banner'
+
+/** ISR, et jõulu-/broneerimisperiood ei jääks buildi hetke vahemällu. */
+export const revalidate = 3600
 
 type Props = { params: Promise<{ locale: string }> }
 
@@ -55,20 +63,33 @@ export default async function Home({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   const t = await getTranslations('TeenusedPage')
+  const seasonalPeriod = getSeasonalBannerPeriod()
+  const giftCardAfterWhyVisit = shouldPromoteHomeGiftCardCta(seasonalPeriod)
 
   return (
     <>
+      <SeasonalBanner period={seasonalPeriod} />
       <Hero />
       <SectionDivider variant="wave" />
       <WhyVisit />
+      {giftCardAfterWhyVisit && (
+        <>
+          <SectionDivider />
+          <GiftCardCTA />
+        </>
+      )}
       <SectionDivider />
       <BookingCTA />
       <SectionDivider variant="wave" />
       <Statistics />
       <SectionDivider />
       <TestimonialsSection />
-      <SectionDivider variant="wave" />
-      <GiftCardCTA />
+      {!giftCardAfterWhyVisit && (
+        <>
+          <SectionDivider variant="wave" />
+          <GiftCardCTA />
+        </>
+      )}
       <section className="bg-papagoi-beige-100 border border-papagoi-beige-200 rounded-2xl shadow-2xl overflow-hidden mx-4 sm:mx-6 lg:mx-8 mt-8 mb-8">
         <div className="bg-gradient-to-r from-red-500 to-orange-600 p-8 text-white text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-2">{t('saleTitle')}</h2>

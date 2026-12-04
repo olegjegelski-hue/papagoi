@@ -53,6 +53,12 @@
     "subtitle": "Buy a gift card and delight someone with a parrot visit.",
     "buyGiftCard": "Buy a gift card"
   },
+  "SeasonalBanner": {
+    "christmasText": "A Christmas gift delivered instantly by email — a gift card to visit the parrots.",
+    "christmasCta": "Buy a gift card",
+    "afterText": "Got a gift card for Christmas? Book your visit for the school holidays.",
+    "afterCta": "Book a visit"
+  },
   "Home": {
     "partner": {
       "heading": "Our partner",
@@ -215,6 +221,7 @@
   "KinkekaartPage": {
     "title": "Gift card",
     "intro": "Give someone close to you a visit to the Parrot Centre. A digital gift card is ideal for birthdays, anniversaries or just to make someone's day.",
+    "instantNote": "The gift card arrives by email right after payment — perfect even at the last minute.",
     "digitalGiftCard": "Digital gift card",
     "howItWorks": "How does it work?",
     "step1Title": "Choose amount",
