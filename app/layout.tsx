@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { Nunito, Open_Sans } from 'next/font/google'
 import GoogleTag from '@/components/GoogleTag'
 import MetaPixel from '@/components/MetaPixel'
+import VercelAnalytics from '@/components/VercelAnalytics'
 import { shareImages } from '@/lib/seo'
 import './globals.css'
 
@@ -67,6 +68,7 @@ export default function RootLayout({
         {GOOGLE_ADS_ID || GA_MEASUREMENT_ID ? (
           <GoogleTag adsId={GOOGLE_ADS_ID} gaId={GA_MEASUREMENT_ID} />
         ) : null}
+        <VercelAnalytics />
         {children}
       </body>
     </html>

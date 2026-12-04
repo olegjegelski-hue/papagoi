@@ -754,6 +754,7 @@
     "s8AnalyticsLi": ["Number and duration of visits", "Most popular pages", "Technical data (browser, device)"],
     "s8AnalyticsNote": "We load Meta Pixel, the Google tag (gtag), Google Analytics and marketing cookies only after your explicit consent. You can change this later via “Cookie settings”.",
     "s8SharedPixel": "Papagoi Keskus MTÜ and PetsVilla OÜ use a shared Meta pixel. If you have consented to marketing cookies, we may show you ads for both on Facebook and Instagram.",
+    "s8VercelAnalytics": "We use Vercel Web Analytics to count visits anonymously; it does not use cookies or store personally identifying data.",
     "s8_3Title": "8.3. How to control cookies?",
     "s8_3P": "You can control and delete cookies in your browser settings. Note that some cookies are essential for the site to work and disabling them may affect functionality.",
     "s8_3P2": "You can change consent via the footer link “Cookie settings”, or by deleting the browser storage key",

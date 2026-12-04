@@ -754,6 +754,7 @@
     "s8AnalyticsLi": ["Külastuste arv ja kestus", "Kõige populaarsemad lehed", "Tehnilised andmed (brauser, seade)"],
     "s8AnalyticsNote": "Meta Pixeli, Google'i sildi (gtag), Google Analyticsi ja turundusküpsiseid laadime alles pärast teie selgesõnalist nõusolekut. Nõusolekut saate hiljem muuta lingiga „Küpsiste seaded“.",
     "s8SharedPixel": "MTÜ Papagoi Keskus ja PetsVilla OÜ kasutavad ühist Meta pikslit. Kui oled andnud nõusoleku turundusküpsistele, võime näidata sulle Facebookis ja Instagramis mõlema reklaame.",
+    "s8VercelAnalytics": "Külastuste anonüümseks loendamiseks kasutame Vercel Web Analyticsit, mis ei kasuta küpsiseid ega salvesta isikut tuvastavaid andmeid.",
     "s8_3Title": "8.3. Kuidas küpsiseid kontrollida?",
     "s8_3P": "Te saate oma brauseri seadetes kontrollida ja kustutada küpsiseid. Palun pange tähele, et mõned küpsised on veebilehe töötamiseks vajalikud ja nende keelamine võib mõjutada lehe funktsionaalsust.",
     "s8_3P2": "Nõusolekut saate muuta jaluse lingiga „Küpsiste seaded“ või kustutades brauseri andmetest võtme",
