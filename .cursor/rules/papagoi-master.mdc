@@ -98,7 +98,7 @@ Eesmärk: broneeringud, kinkekaardid, usaldus (arvustused), mitmekeelne sisu (ET
 
 - Ülesanded tulevad Notionist (**Kodulehed – plaan & ehitus**, Bränd Papagoi.ee) või kasutaja chatist
 - **Definition of Done:** töötab productionis (või selge preview), responsiivne, i18n kui UI/meil, tüübid/lint korras, ei murra olemasolevaid vooge (broneering, kinkekaart, cron)
-- Deploy: `git push` → Vercel Production (kasutaja peab commit/push’i paluma — ära commitita iseenesest)
+- Deploy: `main` → Vercel Production; merge'i teeb Oleg. Notioni ülesanne on ise palve commit'iks ja push'iks, aga push käib **ainult ülesande harusse**, mitte kunagi otse `main`-i (chatis antud tööl commit/push ainult kasutaja palumisel). Ülesande lõpetamise järjekord — raport Notionisse → staatus `Ülevaatusel` → viimasena signaalcommit `chore: Notion report ready` — on failis `.cursor/rules/workflow-done.mdc`; `Valmis` paneb Claude pärast ülevaatust.
 
 ## 11. Kuidas sina (Cursor) pead töötama
 
@@ -160,3 +160,5 @@ Eesmärk: broneeringud, kinkekaardid, usaldus (arvustused), mitmekeelne sisu (ET
 - **2026-12-03:** Privaatsuspoliitikasse Meta kliendinimekirja ja PetsVilla heinareklaami laused — PR #50, commit cbf36e8. Uudiskirja nõusolek broneeringul, Külastajad „Uudiskiri“ (§3 Broneering) — PR #51, commit db089f3. Broneeringu UTM → Külastajad „Allikas (UTM)“ + lühilink /hommik (§3 Broneering) — PR #52, commit c112fa1. Grupi tüüp „Erivajadustega grupp“ (min 6, tavahind) + Külastused „Suletud slot“ + lühilink /rahulik (§3 Broneering) — PR #53, commit 86efb16.
 - **2026-12-03:** Sünkitud Cursori projekti faili `.cursor/rules/papagoi-master.mdc` (`alwaysApply`) — PR #54, commit 1e0a109.
 - **2026-12-04:** Vercel Web Analytics — küpsisteta külastusloendus ilma nõusolekuta, `beforeSend` (sisemised teed välja, URL-ist ainult `utm_*`), privaatsuslehe lause ET/EN/RU (§2 Analüütika) — PR #56, commit 6ffa7a3. Live kontrollitud (`/<hash>/view` läheb välja).
+- **2026-12-04:** Sünkitud Cursori projekti faili `.cursor/rules/papagoi-master.mdc` (`alwaysApply`) — PR #57, commit fb115d7.
+- **2026-12-04:** Töövoog (§10): Notioni ülesande lõpp — raport → `Ülevaatusel` → signaalcommit; push ainult ülesande harusse; `Valmis` paneb Claude pärast ülevaatust (Oleg) — reegel `.cursor/rules/workflow-done.mdc` PR #58, commit 5858f96.
