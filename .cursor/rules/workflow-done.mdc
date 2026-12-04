@@ -1,0 +1,35 @@
+---
+description: Notioni ülesande lõpetamine — raport Notionisse, staatus Ülevaatusel, viimasena signaalcommit ja push
+alwaysApply: true
+---
+
+# Workflow: Notioni ülesande lõpetamine
+
+Kehtib iga ülesande kohta, mis tuleb Notioni baasist „Kodulehed – plaan & ehitus“. Notioni ülesanne on ise palve commit'iks ja push'iks — eraldi kinnitust ei oodata.
+
+## Järjekord (alati see, mitte teistpidi)
+
+Kui ülesanne on tehtud (DoD täidetud, kontrollid OK):
+
+1. **Commit ja push ülesande oma harusse** (ingliskeelne sõnum; ära committa `.env` / saladusi). Ava PR baasiga `main`. Kui ülesanne koodi ei muutnud, PR-i ei avata.
+2. **Raport Notionisse** — lisa ülesande lehe LÕPPU (`insert_content`, position end) uus sektsioon „Raport (Cursor, <kuupäev>)“: haru, commit(id), iga muudetud faili tee, PR link, mida tehti, mida EI tehtud, kuidas kontrollisid.
+3. **Staatus → `Ülevaatusel`** (`update_properties`).
+4. **Viimane samm — signaalcommit:** `git commit --allow-empty -m "chore: Notion report ready"` ja push samasse harusse. See commit annab Claude'ile märku, et raport on Notionis ja töö on ülevaatuseks valmis. Pärast seda selles harus enam midagi ei pushita.
+
+Signaalcommit tehakse **alati**, ka siis, kui ülesanne koodi ei muutnud (siis on see harus ainus commit).
+
+## Paranduste ring
+
+Kui Claude'i review palub parandusi: commit(id) samasse harusse → raport lehe lõppu sektsioonina „Parandus (Cursor, <kuupäev>)“ → staatus jääb `Ülevaatusel` → viimasena uus signaalcommit `chore: Notion report ready` ja push.
+
+## Keelud
+
+- Push ainult ülesande oma harusse, **mitte kunagi otse `main`-i**. PR-i ei merge'ita — see on Olegi otsus.
+- Staatust **`Valmis` Cursor ei pane kunagi** — selle paneb Claude pärast ülevaatust.
+- Notioni lehe sisu ei muudeta kunagi käskudega `update_content` ega `replace_content`; tühja malliplokki ei muudeta.
+
+## Erandid (küsi enne)
+
+- destruktiivne git (`force push`, hard reset)
+- saladuste / `.env` commit
+- kasutaja ütles selgelt „ära pushi“ / „ainult lokaalselt“
