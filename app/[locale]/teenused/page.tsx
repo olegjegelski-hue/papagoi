@@ -13,6 +13,9 @@ import { VIP_PRICE_TIERS } from '@/lib/vip-visit'
 
 type Props = { params: Promise<{ locale: string }> }
 
+const PALLISTUUDIO_URL = 'https://pallistuudio.ee'
+const PALLISTUUDIO_URL_RU = 'https://pallistuudio.ee/ru'
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params
   const base = getSiteUrl()
@@ -79,6 +82,23 @@ export default async function TeenusedPage({ params }: Props) {
         <span>{t('ctaBookVip')}</span>
       </Link>
     </div>
+  )
+  const balloonsHref = locale === 'ru' ? PALLISTUUDIO_URL_RU : PALLISTUUDIO_URL
+  const balloonsHint = (
+    <p className="mt-6 text-center text-sm text-gray-600">
+      {t.rich('balloonsHint', {
+        link: (chunks) => (
+          <a
+            href={balloonsHref}
+            target="_blank"
+            rel="noopener"
+            className="underline decoration-gray-400 underline-offset-2 hover:text-gray-800"
+          >
+            {chunks}
+          </a>
+        ),
+      })}
+    </p>
   )
 
   return (
@@ -206,6 +226,7 @@ export default async function TeenusedPage({ params }: Props) {
             </div>
             <div className="p-8">
               <GroupVisitsCards />
+              {balloonsHint}
               {bookButton}
             </div>
           </div>
@@ -235,6 +256,7 @@ export default async function TeenusedPage({ params }: Props) {
               <p className="mt-6 text-center text-gray-700 leading-relaxed">
                 {t('birthdaySimpleTip')}
               </p>
+              {balloonsHint}
               {bookButton}
             </div>
           </div>
