@@ -7,13 +7,13 @@ export const SEASONAL_BANNER_TIMEZONE = 'Europe/Tallinn'
 
 /**
  * Perioodide lõpud (välistav): jõulud kuni 24.12.2026 23:59,
- * pärast jõule kuni 10.01.2027 23:59.
+ * pärast jõule kuni 04.01.2027 23:59.
  */
 export const SEASONAL_BANNER_DATES = {
   /** Jõulukingi bänner kuni selle hetkeni (25.12.2026 00:00 Tallinn). */
   christmasUntil: '2026-12-25T00:00:00',
-  /** Pärast-jõule bänner kuni selle hetkeni (11.01.2027 00:00 Tallinn). */
-  afterUntil: '2027-01-11T00:00:00',
+  /** Pärast-jõule bänner kuni selle hetkeni (05.01.2027 00:00 Tallinn). */
+  afterUntil: '2027-01-05T00:00:00',
 } as const
 
 export type SeasonalBannerPeriod = 'christmas' | 'after' | 'hidden'

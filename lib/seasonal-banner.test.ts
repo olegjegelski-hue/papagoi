@@ -39,9 +39,9 @@ describe('getSeasonalBannerPeriod', () => {
     assert.equal(shouldPromoteHomeGiftCardCta('after'), false)
   })
 
-  it('10.01.2027 23:59 Tallinn → broneeri, 11.01 → midagi', () => {
-    const lastAfter = atTallinnWinter('2027-01-10T23:59:59')
-    const firstHidden = atTallinnWinter('2027-01-11T00:00:00')
+  it('04.01.2027 23:59 Tallinn → broneeri, 05.01 → midagi', () => {
+    const lastAfter = atTallinnWinter('2027-01-04T23:59:59')
+    const firstHidden = atTallinnWinter('2027-01-05T00:00:00')
     assert.equal(getSeasonalBannerPeriod(lastAfter), 'after')
     assert.equal(getSeasonalBannerPeriod(firstHidden), 'hidden')
     assert.equal(shouldPromoteHomeGiftCardCta('hidden'), false)
